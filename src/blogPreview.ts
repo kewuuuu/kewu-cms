@@ -3,16 +3,20 @@ import { convertFileSrc, isTauri } from "@tauri-apps/api/core";
 import blogStyleCss from "../../kewu.github.io/src/assets/style.css?raw";
 import imageViewerScript from "../../kewu.github.io/src/assets/image-viewer.js?raw";
 import codeBlockScript from "../../kewu.github.io/src/assets/code-block.js?raw";
+import articleEnhancementsScript from "../../kewu.github.io/src/assets/article-enhancements.js?raw";
+import customMarkdownRaw from "../../kewu.github.io/lib/custom-markdown.js?raw";
 
 type PreviewInput = {
   title: string;
   description: string;
   body: string;
   currentFilePath: string;
+  editable?: boolean;
 };
 
 const ALIGNMENTS = new Set(["left", "center", "right"]);
 const MODES = new Set(["responsive", "fixed", "scale", "responsive-scale"]);
+const applyCustomMarkdown = loadCustomMarkdownPlugin();
 
 const markdown = createMarkdownRenderer();
 
@@ -35,17 +39,34 @@ export function buildPreviewDocument(input: PreviewInput): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>${escapeInlineStyle(blogStyleCss + "\n" + PREVIEW_OVERRIDES)}</style>
 </head>
-<body>
+<body data-cms-editable="${input.editable ? "1" : "0"}">
   <main class="page-main editor-preview-page">
     <article class="post-article">
       ${headerHtml}
-      ${articleHtml}
+      <section class="editor-preview-content">${articleHtml}</section>
     </article>
   </main>
   <script>${escapeInlineScript(imageViewerScript)}</script>
   <script>${escapeInlineScript(codeBlockScript)}</script>
+  <script>${escapeInlineScript(articleEnhancementsScript)}</script>
+  <script>${escapeInlineScript(EDITOR_BRIDGE_SCRIPT)}</script>
 </body>
 </html>`;
+}
+
+function loadCustomMarkdownPlugin(): (md: MarkdownIt) => void {
+  const moduleRef: { exports: unknown } = { exports: {} };
+  const factory = new Function("module", "exports", `${customMarkdownRaw}\nreturn module.exports;`) as (
+    moduleArg: { exports: unknown },
+    exportsArg: unknown
+  ) => unknown;
+  const resolved = factory(moduleRef, moduleRef.exports);
+  if (typeof resolved === "function") {
+    return resolved as (md: MarkdownIt) => void;
+  }
+  return function () {
+    // fallback no-op
+  };
 }
 
 function createMarkdownRenderer(): MarkdownIt {
@@ -53,6 +74,8 @@ function createMarkdownRenderer(): MarkdownIt {
     html: true,
     linkify: true
   });
+
+  applyCustomMarkdown(md);
 
   const defaultImageRender =
     md.renderer.rules.image ||
@@ -444,4 +467,85 @@ body {
   box-shadow: none;
   padding: 18px;
 }
+
+body[data-cms-editable="1"] .editor-preview-content {
+  outline: 2px dashed rgba(30, 64, 175, 0.25);
+  outline-offset: 8px;
+  caret-color: #1d4ed8;
+  min-height: 180px;
+}
+`;
+
+const EDITOR_BRIDGE_SCRIPT = `
+(function () {
+  var editable = document.body.getAttribute("data-cms-editable") === "1";
+  if (!editable) {
+    return;
+  }
+
+  var contentRoot = document.querySelector(".editor-preview-content");
+  if (!contentRoot) {
+    return;
+  }
+
+  contentRoot.setAttribute("contenteditable", "true");
+  contentRoot.setAttribute("spellcheck", "true");
+
+  function notifyChange() {
+    if (!window.parent || window.parent === window) {
+      return;
+    }
+    window.parent.postMessage(
+      {
+        type: "kewu-cms:visual-change",
+        html: contentRoot.innerHTML
+      },
+      "*"
+    );
+  }
+
+  var notifyTimer = 0;
+  function scheduleNotify() {
+    if (notifyTimer) {
+      window.clearTimeout(notifyTimer);
+    }
+    notifyTimer = window.setTimeout(function () {
+      notifyChange();
+      notifyTimer = 0;
+    }, 80);
+  }
+
+  contentRoot.addEventListener("input", scheduleNotify);
+  contentRoot.addEventListener("blur", notifyChange, true);
+
+  document.addEventListener("keydown", function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      window.parent.postMessage({ type: "kewu-cms:save-request" }, "*");
+    }
+  });
+
+  window.addEventListener("message", function (event) {
+    var data = event.data || {};
+    if (!data || data.type !== "kewu-cms:visual-command") {
+      return;
+    }
+
+    if (data.command === "format" && data.name) {
+      document.execCommand(String(data.name), false, data.value == null ? null : String(data.value));
+      scheduleNotify();
+      return;
+    }
+
+    if (data.command === "insert-html" && data.value) {
+      document.execCommand("insertHTML", false, String(data.value));
+      scheduleNotify();
+      return;
+    }
+
+    if (data.command === "focus") {
+      contentRoot.focus();
+    }
+  });
+})();
 `;

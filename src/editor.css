@@ -25,6 +25,9 @@
 
 .editor-toolbar-inner {
   min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .editor-toolbar.is-collapsed .editor-toolbar-inner {
@@ -36,6 +39,7 @@
 .editor-toolbar-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -57,6 +61,87 @@
   color: #256c2f;
   font-size: 13px;
   font-weight: 600;
+}
+
+.editor-tool-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editor-tool-tab {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #d6dfed;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #274062;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.editor-tool-tab.is-active {
+  color: #174792;
+  border-color: rgba(27, 84, 176, 0.35);
+  background: rgba(219, 234, 254, 0.55);
+}
+
+.editor-tool-tab-text {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor-tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editor-tool-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d6dfed;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f3d63;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.editor-tool-button:hover {
+  border-color: rgba(26, 84, 178, 0.34);
+  background: rgba(219, 234, 254, 0.52);
+  color: #1f4ca0;
+}
+
+.editor-tool-button.is-active {
+  border-color: rgba(26, 84, 178, 0.52);
+  background: rgba(191, 219, 254, 0.7);
+  color: #1f4ca0;
+}
+
+.editor-tool-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.editor-tool-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .editor-toolbar-toggle {
@@ -130,6 +215,10 @@
   flex-direction: column;
 }
 
+.editor-layout.is-visual-mode .editor-pane-content {
+  grid-column: 5 / 8;
+}
+
 .editor-preview-host {
   padding: 0;
 }
@@ -194,10 +283,26 @@
   min-height: 0;
 }
 
+.editor-layout.is-visual-mode .editor-field-body {
+  display: none;
+}
+
 .editor-field-label {
   font-size: 14px;
   font-weight: 700;
   color: #0f172a;
+}
+
+.editor-field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor-field-hint {
+  color: #5f6f86;
+  font-size: 12px;
 }
 
 .editor-input,
@@ -231,6 +336,30 @@
   resize: none;
   font-family: Consolas, "Courier New", monospace;
   line-height: 1.6;
+}
+
+.editor-field-visual {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.editor-visual-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.editor-preview-frame-visual {
+  height: 100%;
+  min-height: 320px;
+}
+
+.editor-layout.is-visual-mode .editor-splitter-preview,
+.editor-layout.is-visual-mode .editor-pane-preview {
+  display: none;
 }
 
 .content-tree-item.is-current > .content-tree-entry {
