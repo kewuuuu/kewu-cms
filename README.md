@@ -39,3 +39,9 @@ try {
 - `src-tauri/` 的 Rust 源码、Cargo 锁文件、配置、权限及图标保存桌面应用入口。
 - 博客预览依赖固定在上面的博客提交，使用 `src/assets/style.css`、`src/assets/image-viewer.js`、`src/assets/code-block.js`、`src/assets/article-enhancements.js` 和 `lib/custom-markdown.js`。
 - `node_modules/`、`dist/`、`src-tauri/target/` 和 `src-tauri/gen/` 由安装和构建生成。
+
+## 归档验证
+
+从 GitHub 独立检出 CMS 和固定版本的博客预览依赖，重新获取锁定依赖，成功构建 Vite 前端与 Windows x64 的 Tauri 调试可执行文件。前端产物与 Windows Sandbox 内通过浏览器验证的副本逐字节一致。
+
+浏览器验证覆盖从首页打开新建编辑器、折叠嵌套目录、切换两级工具栏、将可视化编辑同步回 Markdown，以及重新加载后恢复工具栏和拆分视图。沙盒缺少 WebView2 Runtime，原生窗口与文章写入未实测。
