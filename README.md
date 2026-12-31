@@ -15,10 +15,17 @@ git -C kewu.github.io checkout --detach 9647b9d9e3bf9460277e4482973303e90f30ac6c
 Set-Location kewu-cms
 npm ci
 npm run build
-npm run tauri -- build --debug --no-bundle -- --locked
+$recoveryConfig = Join-Path $env:TEMP ([IO.Path]::GetRandomFileName() + '.json')
+'{"identifier":"io.github.kewuuuu.kewu-cms"}' | Set-Content -LiteralPath $recoveryConfig -Encoding utf8
+try {
+    npm run tauri -- build --debug --no-bundle --config $recoveryConfig -- --locked
+    if ($LASTEXITCODE -ne 0) { throw 'Tauri build failed.' }
+} finally {
+    Remove-Item -LiteralPath $recoveryConfig
+}
 ```
 
-`npm run build` 生成 `dist/index.html` 和 `dist/editor.html`。Tauri 构建生成 `src-tauri/target/debug/app.exe`。开发时可用 `npm run tauri -- dev`，开发服务器绑定 `127.0.0.1:1420`。需要重新建立原工作分支时，运行 `git branch feature/cms-visual-toolbar fd2469eb04e31f04ea51f15156093a0cdc394295`。
+`npm run build` 生成 `dist/index.html` 和 `dist/editor.html`。Tauri 打包命令拒绝模板标识 com.tauri.dev。构建时使用上面的临时覆盖文件，桌面应用使用独立的 WebView 数据目录。Tauri 构建生成 `src-tauri/target/debug/app.exe`。开发时可用 `npm run tauri -- dev`，开发服务器绑定 `127.0.0.1:1420`。需要重新建立原工作分支时，运行 `git branch feature/cms-visual-toolbar fd2469eb04e31f04ea51f15156093a0cdc394295`。
 
 ## 文章数据与验收
 
